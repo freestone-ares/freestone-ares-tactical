@@ -2,7 +2,7 @@
   "name": "Freestone County ARES Tactical Mobile",
   "short_name": "FC ARES",
   "description": "Tactical Emergency Communications, CAD Dispatch, Incident Mapping & FEMA ICS Form Generator for Freestone County ARES, Texas",
-  "start_url": "./ares_tactical_preview.html",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",

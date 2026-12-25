@@ -1,8 +1,8 @@
-// Freestone County ARES Tactical Mobile Service Worker (v19)
+// Freestone County ARES Tactical Mobile Service Worker (v20)
 // Enables 100% offline field operation with Network-First updates for latest tactical changes.
 // Pure Free OpenStreetMap & ESRI Satellite (ZERO API KEYS REQUIRED).
 
-const CACHE_NAME = 'fc-ares-tactical-v19';
+const CACHE_NAME = 'fc-ares-tactical-v20';
 const TILE_CACHE_NAME = 'fc-ares-maptiles-v1';
 
 const ASSETS_TO_CACHE = [
@@ -14,6 +14,8 @@ const ASSETS_TO_CACHE = [
   './icon-512.png',
   './apple-touch-icon.png',
   './tactical_patch_optimized.jpg',
+  './siren.wav',
+  './sitrep.wav',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
 ];
@@ -125,7 +127,8 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// 4. Push Notification Event Listener (Web Push / Background Push)
+// 4. Push Notification Event Listener (Disabled per Build 104+ Ghost-Message Security Lock)
+/*
 self.addEventListener('push', (event) => {
   let title = '🚨 Freestone County ARES Emergency Alert';
   let body = 'Emergency activation update received.';
@@ -157,6 +160,7 @@ self.addEventListener('push', (event) => {
 
   event.waitUntil(self.registration.showNotification(title, options));
 });
+*/
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();

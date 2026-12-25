@@ -1,0 +1,122 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "roster": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$idx": {
+        ".validate": "newData.hasChildren(['call', 'name']) && newData.child('call').isString() && newData.child('call').val().length <= 24"
+      }
+    },
+
+    "accounts": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$call": {
+        ".validate": "$call.length <= 24 && (!newData.exists() || newData.hasChildren(['call']))"
+      }
+    },
+
+    "presence": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$call": {
+        ".validate": "$call.length <= 24 && (!newData.exists() || newData.hasChildren(['lastSeen']))"
+      }
+    },
+
+    "roster_status": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$call": {
+        ".validate": "$call.length <= 24 && (!newData.exists() || newData.hasChildren(['statusId']))"
+      }
+    },
+
+    "ncs_staffing": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+
+    "incident_responses": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$call": {
+        ".validate": "$call.length <= 24"
+      }
+    },
+
+    "ics_forms": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$formId": {
+        ".validate": "$formId.length <= 64 && (!newData.exists() || newData.hasChildren(['formType']))"
+      }
+    },
+
+    "skywarn_reports": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$reportId": {
+        ".validate": "$reportId.length <= 64"
+      }
+    },
+
+    "skywarn_reports_list": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+
+    "activation_level": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      ".validate": "!newData.exists() || (newData.child('level').isNumber() && newData.child('level').val() >= 1 && newData.child('level').val() <= 3)"
+    },
+
+    "countyResponseLevel": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+
+    "active_incident": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      ".validate": "!newData.exists() || newData.child('title').isString()"
+    },
+
+    "alerts": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$alertId": {
+        ".validate": "$alertId.length <= 64"
+      }
+    },
+
+    "calendar_events": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+
+    "pending_authorizations": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+
+    "device_tokens": {
+      ".read": false,
+      ".write": false,
+      "$token": {
+        ".write": "auth != null && $token.length <= 256",
+        ".validate": "newData.hasChildren(['token', 'platform'])"
+      }
+    },
+
+    "$other": {
+      ".read": false,
+      ".write": false,
+      ".validate": false
+    }
+  }
+}

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Freestone County ARES Tactical Mobile v7.9.28</title>
+  <title>Freestone County ARES Tactical Mobile v7.9.29</title>
   <meta name="description" content="Tactical Emergency Communications, CAD Dispatch, Incident Mapping & FEMA ICS Form Generator for Freestone County ARES">
   <meta name="theme-color" content="#0b0e14">
   <meta name="mobile-web-app-capable" content="yes">
@@ -19,8 +19,9 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
-  <!-- Firebase 9.23.0 Compat SDK for Realtime Multi-Device Sync -->
+  <!-- Firebase 9.23.0 Compat SDK for Authenticated Realtime Multi-Device Sync -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <!-- PDF.js Mozilla Offline PDF Rendering Engine -->
   <script src="js/pdf.min.js"></script>
@@ -2384,7 +2385,7 @@
         <!-- Slide Footer Keyboard & Swipe Hints -->
         <div class="flex items-center justify-between text-[11px] text-slate-400 px-2 font-mono-tac">
           <div>💡 <strong>Tips:</strong> Swipe left / right on touchscreen or use PREV / NEXT to flip through training slides.</div>
-          <div>Marine-Proof Training System &bull; Build 105 (v7.9.28)</div>
+          <div>Marine-Proof Training System &bull; Build 106 (v7.9.29)</div>
         </div>
 
       </div> <!-- End of manual-guide-container -->
@@ -5929,7 +5930,7 @@
 
         <div class="bg-[#080b10] p-3.5 rounded-lg border border-purple-500/40 space-y-2 text-slate-200">
           <div class="text-[10px] text-purple-300 font-bold">TRANSMISSION READ-OUT:</div>
-          <p id="skywarn-voice-script-text" class="text-xs leading-relaxed italic bg-black/50 p-3 rounded border border-slate-800 text-emerald-300">
+          <p id="skywarn-modal-voice-script-text" class="text-xs leading-relaxed italic bg-black/50 p-3 rounded border border-slate-800 text-emerald-300">
             "Net Control, this is Storm Spotter KG5TZT with a SEVERE REPORT. Location: US-84 West at FM 488, 3 miles West of Fairfield, Grid EM11xq. Time: 18:22 Local. Phenomenon: Rotating wall cloud with 1.25 inch hail and estimated 65 MPH wind. Trees down on Hwy 84. Moving East at 35 MPH. Over."
           </p>
         </div>
@@ -11772,7 +11773,8 @@ Dispatch Authority: ${appState.canSendAlerts ? 'AUTHORIZED (Full Broadcast/Demob
     // Voice Script Modals & Helpers
     function openSkywarnVoiceScriptModal() {
       const m = document.getElementById('skywarn-script-modal');
-      const textEl = document.getElementById('skywarn-voice-script-text');
+      const modalTextEl = document.getElementById('skywarn-modal-voice-script-text');
+      const cardTextEl = document.getElementById('skywarn-voice-script-text');
 
       const type = document.getElementById('skywarn-type') ? document.getElementById('skywarn-type').value : 'Rotating Wall Cloud';
       const wind = document.getElementById('skywarn-wind') ? document.getElementById('skywarn-wind').value : '65 MPH';
@@ -11783,10 +11785,10 @@ Dispatch Authority: ${appState.canSendAlerts ? 'AUTHORIZED (Full Broadcast/Demob
 
       const now = new Date();
       const local24 = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      const formattedScript = `"Net Control, this is Storm Spotter ${appState.myCall || 'KG5TZT'} with a SEVERE REPORT. Location: ${loc || 'Fairfield'}. Time: ${local24} Local. Phenomenon: ${type}, hail size ${hail}, wind speed ${wind}. Storm is ${motion}. Damage: ${notes}. Over."`;
 
-      if (textEl) {
-        textEl.textContent = `"Net Control, this is Storm Spotter ${appState.myCall || 'KG5TZT'} with a SEVERE REPORT. Location: ${loc || 'Fairfield'}. Time: ${local24} Local. Phenomenon: ${type}, hail size ${hail}, wind speed ${wind}. Storm is ${motion}. Damage: ${notes}. Over."`;
-      }
+      if (modalTextEl) modalTextEl.textContent = formattedScript;
+      if (cardTextEl) cardTextEl.textContent = formattedScript;
       if (m) m.classList.remove('hidden');
     }
 
@@ -11796,7 +11798,11 @@ Dispatch Authority: ${appState.canSendAlerts ? 'AUTHORIZED (Full Broadcast/Demob
     }
 
     function copySkywarnVoiceScript() {
-      const textEl = document.getElementById('skywarn-voice-script-text');
+      const m = document.getElementById('skywarn-script-modal');
+      const isModalOpen = m && !m.classList.contains('hidden');
+      const textEl = isModalOpen
+        ? (document.getElementById('skywarn-modal-voice-script-text') || document.getElementById('skywarn-voice-script-text'))
+        : (document.getElementById('skywarn-voice-script-text') || document.getElementById('skywarn-modal-voice-script-text'));
       if (textEl) {
         navigator.clipboard.writeText(textEl.textContent).then(() => {
           alert('VOICE REPORT SCRIPT COPIED!\n\nReady to read over repeater FF 110 or WRTM 760.');
@@ -15113,15 +15119,64 @@ Notice: Emergency dispatch broadcasted in real time to all Freestone County ARES
 
     let fbApp = null;
     let fbDb = null;
+    let fbAuth = null;
+    let fbIdToken = null;
+    let fbAuthPromise = null;
     let isCloudSyncing = false;
     let lastRosterSyncTime = null;
     let fbPresenceTimer = null;
     let fbPollTimer = null;
 
-    // Direct REST API helpers (works 100% in all WebViews & offline environments)
+    // Ensure Firebase Anonymous Auth session is established for locked-down RTDB rules (auth != null)
+    async function ensureFirebaseAuth() {
+      if (fbAuthPromise) return fbAuthPromise;
+      fbAuthPromise = (async () => {
+        try {
+          if (typeof firebase === 'undefined' || typeof firebase.auth !== 'function') return null;
+          if (!fbApp) {
+            fbApp = (!firebase.apps || firebase.apps.length === 0)
+              ? firebase.initializeApp(FIREBASE_CONFIG)
+              : firebase.apps[0];
+          }
+          fbAuth = firebase.auth();
+          if (fbAuth.currentUser) {
+            fbIdToken = await fbAuth.currentUser.getIdToken();
+            return fbIdToken;
+          }
+          const cred = await fbAuth.signInAnonymously();
+          if (cred && cred.user) {
+            fbIdToken = await cred.user.getIdToken();
+            console.log('🔐 Firebase Auth session established (UID:', cred.user.uid.slice(0, 8) + '...)');
+            return fbIdToken;
+          }
+        } catch (e) {
+          console.warn('Firebase Anonymous Auth notice (enable Anonymous Sign-In in Firebase Console):', e && e.code ? e.code : e);
+        }
+        return null;
+      })();
+      const token = await fbAuthPromise;
+      if (!token) fbAuthPromise = null;
+      return token;
+    }
+
+    async function getFirebaseAuthToken() {
+      try {
+        if (fbAuth && fbAuth.currentUser) {
+          fbIdToken = await fbAuth.currentUser.getIdToken();
+          return fbIdToken;
+        }
+        return await ensureFirebaseAuth();
+      } catch (e) {
+        return fbIdToken;
+      }
+    }
+
+    // Direct REST API helpers (automatically authenticated with Firebase ID token when available)
     async function fbRestGet(path) {
       try {
-        const res = await fetch(`${FIREBASE_DB_URL}/${path}.json?t=${Date.now()}`, { cache: 'no-cache' });
+        const token = await getFirebaseAuthToken();
+        const authParam = token ? `&auth=${encodeURIComponent(token)}` : '';
+        const res = await fetch(`${FIREBASE_DB_URL}/${path}.json?t=${Date.now()}${authParam}`, { cache: 'no-cache' });
         if (res.ok) return await res.json();
       } catch(e) {
         console.warn('Firebase REST GET error for ' + path, e);
@@ -15131,7 +15186,9 @@ Notice: Emergency dispatch broadcasted in real time to all Freestone County ARES
 
     async function fbRestPut(path, data) {
       try {
-        const res = await fetch(`${FIREBASE_DB_URL}/${path}.json`, {
+        const token = await getFirebaseAuthToken();
+        const authParam = token ? `?auth=${encodeURIComponent(token)}` : '';
+        const res = await fetch(`${FIREBASE_DB_URL}/${path}.json${authParam}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(data)
@@ -15145,7 +15202,9 @@ Notice: Emergency dispatch broadcasted in real time to all Freestone County ARES
 
     async function fbRestPatch(path, data) {
       try {
-        const res = await fetch(`${FIREBASE_DB_URL}/${path}.json`, {
+        const token = await getFirebaseAuthToken();
+        const authParam = token ? `?auth=${encodeURIComponent(token)}` : '';
+        const res = await fetch(`${FIREBASE_DB_URL}/${path}.json${authParam}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(data)
@@ -16043,7 +16102,7 @@ function toggleIncidentDetailsExpanded() {
       }, 4000);
     }
 
-    function initFirebaseEngine() {
+    async function initFirebaseEngine() {
       try {
         if (typeof firebase !== 'undefined' && firebase.initializeApp) {
           if (!firebase.apps || firebase.apps.length === 0) {
@@ -16051,6 +16110,7 @@ function toggleIncidentDetailsExpanded() {
           } else {
             fbApp = firebase.apps[0];
           }
+          await ensureFirebaseAuth();
           fbDb = firebase.database();
           console.log('✓ Firebase SDK initialized with project:', FIREBASE_CONFIG.projectId);
 
@@ -20124,7 +20184,7 @@ Your console is now authorized and unlocked.`);
         category: 'OFFICIAL OPERATOR FIELD MANUAL',
         title: 'FREESTONE COUNTY ARES TACTICAL MOBILE',
         subtitle: 'COMPLETE OPERATOR FIELD GUIDE • MARINE-PROOF EDITION',
-        meta: 'Step-By-Step Illustrated Visual Instructions for Android & iOS\nCross-Platform Unified Architecture • Build 105 (v7.9.28) • November 2026\nCounty Emergency Coordinator: Brian Davis (KG5TZT)',
+        meta: 'Step-By-Step Illustrated Visual Instructions for Android & iOS\nCross-Platform Unified Architecture • Build 106 (v7.9.29) • December 2026\nCounty Emergency Coordinator: Brian Davis (KG5TZT)',
         image: 'guide_screens/screen_02_dashboard_annotated.png'
       },
       {
@@ -21314,7 +21374,7 @@ Your console is now authorized and unlocked.`);
         </div>
         <div>
           <div class="text-base font-black text-white">Tactical Mobile App</div>
-          <div class="text-xs font-bold text-emerald-400 mt-0.5">Version 7.9.28 (Build 105)</div>
+          <div class="text-xs font-bold text-emerald-400 mt-0.5">Version 7.9.29 (Build 106)</div>
           <div class="text-[10px] text-slate-400 font-mono mt-1">Official Countywide Emergency Release</div>
         </div>
       </div>
