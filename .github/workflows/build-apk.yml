@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   build-android-apk:
@@ -94,3 +95,22 @@ jobs:
             web/Freestone_ARES_Tactical_User_Guide.pdf
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Authenticate to Google Cloud (Keyless WIF)
+        id: google-auth
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: 'projects/634059383968/locations/global/workloadIdentityPools/github-pool/providers/github-provider'
+          service_account: 'google-play-ci@freestone-ares-tactical.iam.gserviceaccount.com'
+
+      - name: Upload AAB to Google Play (Internal Testing)
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJson: ${{ steps.google-auth.outputs.credentials_file_path }}
+          packageName: 'org.freestone.ares.tactical'
+          releaseFiles: 'Freestone-ARES-Tactical-v7.9.30.aab'
+          track: 'internal'
+          status: 'completed'
+          releaseName: 'v7.9.30 (Build 107)'
