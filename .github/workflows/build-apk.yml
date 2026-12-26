@@ -46,19 +46,19 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
           ./gradlew bundleRelease --stacktrace
-          cp app/build/outputs/apk/debug/app-debug.apk ../Freestone-ARES-Tactical-v7.9.29.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../Freestone-ARES-Tactical-v7.9.30.apk
           cp app/build/outputs/apk/debug/app-debug.apk ../Freestone-ARES-Tactical.apk
-          cp app/build/outputs/bundle/release/*.aab ../Freestone-ARES-Tactical-v7.9.29.aab || cp app/build/outputs/bundle/*/*.aab ../Freestone-ARES-Tactical-v7.9.29.aab
+          cp app/build/outputs/bundle/release/*.aab ../Freestone-ARES-Tactical-v7.9.30.aab || cp app/build/outputs/bundle/*/*.aab ../Freestone-ARES-Tactical-v7.9.30.aab
           cp app/build/outputs/bundle/release/*.aab ../Freestone-ARES-Tactical.aab || cp app/build/outputs/bundle/*/*.aab ../Freestone-ARES-Tactical.aab
 
       - name: Upload APK & Bundle as Workflow Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Freestone-ARES-Tactical-v7.9.29-Distribution
+          name: Freestone-ARES-Tactical-v7.9.30-Distribution
           path: |
-            Freestone-ARES-Tactical-v7.9.29.apk
+            Freestone-ARES-Tactical-v7.9.30.apk
             Freestone-ARES-Tactical.apk
-            Freestone-ARES-Tactical-v7.9.29.aab
+            Freestone-ARES-Tactical-v7.9.30.aab
             Freestone-ARES-Tactical.aab
           retention-days: 30
 
@@ -66,30 +66,29 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         with:
-          tag_name: v7.9.29
+          tag_name: v7.9.30
           target_commitish: ${{ github.sha }}
-          name: "Freestone ARES Tactical v7.9.29 Build 106 (Firebase Auth Security Hardening, PWA Manifest Fix & SKYWARN Script Modal Fix)"
+          name: "Freestone ARES Tactical v7.9.30 Build 107 (Roster ID Cleanup, EC-Only Officer Designation & Updated Team User Guide)"
           make_latest: true
           body: |
-            ## Freestone County ARES - Tactical Operations Field Build (v7.9.29 / Build 106)
+            ## Freestone County ARES - Tactical Operations Field Build (v7.9.30 / Build 107)
             
             Universal release for Android Phones & Tablets and Apple iOS, iPadOS, and macOS (Designed for iPad).
             
             ### Package Files Included:
-            - **`Freestone-ARES-Tactical.apk` / `Freestone-ARES-Tactical-v7.9.29.apk`**: Standalone Android field installer.
-            - **`Freestone-ARES-Tactical.aab` / `Freestone-ARES-Tactical-v7.9.29.aab`**: Signed Android App Bundle for Google Play.
+            - **`Freestone-ARES-Tactical.apk` / `Freestone-ARES-Tactical-v7.9.30.apk`**: Standalone Android field installer.
+            - **`Freestone-ARES-Tactical.aab` / `Freestone-ARES-Tactical-v7.9.30.aab`**: Signed Android App Bundle for Google Play.
             - **`Freestone_ARES_Tactical_User_Guide.pptx`**: Full 16:9 widescreen PowerPoint presentation guide.
-            - **`Freestone_ARES_Tactical_User_Guide.pdf`**: High-resolution printable field booklet.
+            - **`Freestone_ARES_Tactical_User_Guide.pdf`**: Updated 10-page illustrated Team Installation & Operator User Guide (iOS & Android).
             
-            ### What's New in Build 106:
-            - **Firebase Security Hardening:** Added `firebase-auth-compat` silent Anonymous Auth + authenticated REST ID tokens (`?auth=`) and published strict, schema-validated `database.rules.json` (denying wildcard root access).
-            - **PWA Manifest & Preview Sync:** Fixed `manifest.json` `start_url` to launch `./index.html` instead of stale `v7.9.10` `ares_tactical_preview.html`, synced preview HTML, and bumped Service Worker to `fc-ares-tactical-v20` with Web Push disabled.
-            - **SKYWARN Voice Script Modal Fix:** Fixed duplicate DOM ID (`skywarn-modal-voice-script-text`) so the on-air voice script modal dynamically reflects the operator's real report.
-            - **Export Compliance (`ITSAppUsesNonExemptEncryption = false`):** Preserved in `Info.plist`.
+            ### What's New in Build 107:
+            - **EC-Only Title Designation:** Removed hardcoded Assistant EC / AEC and officer title overrides across the app and User Guide so only EC Brian Davis (`KG5TZT`) holds an officer title.
+            - **Zero Generic ARES/RACES IDs:** Removed all auto-filled default `TX-ARES*` and `TX-FREE*` IDs from the codebase and live Firebase RTDB — strictly preserving only operator-entered IDs (`KG5TZT`: RACES `11-161`, `AI5OX`: ARES `161-101`, `N5WMH`: RACES `11-161-D`) and keeping all others blank until entered.
+            - **Firebase Security Hardening & Export Compliance:** Authenticated Firebase sessions (`auth != null`) + `<key>ITSAppUsesNonExemptEncryption</key><false/>` preserved.
           files: |
-            Freestone-ARES-Tactical-v7.9.29.apk
+            Freestone-ARES-Tactical-v7.9.30.apk
             Freestone-ARES-Tactical.apk
-            Freestone-ARES-Tactical-v7.9.29.aab
+            Freestone-ARES-Tactical-v7.9.30.aab
             Freestone-ARES-Tactical.aab
             web/Freestone_ARES_Tactical_User_Guide.pptx
             web/Freestone_ARES_Tactical_User_Guide.pdf
